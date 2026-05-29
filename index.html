@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="마진 계산기"/>
+<meta name="theme-color" content="#0f1117"/>
+<title>유통 마진 계산기 v3</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Noto+Sans+KR:wght@300;400;500;700&display=swap');
+:root{
+  --bg:#0f1117;--surface:#181c27;--surface2:#1e2235;--border:#2a2f45;--border2:#353c58;
+  --text:#e8ecf4;--text2:#8a93ad;--text3:#555f7a;
+  --cost:#4a9eff;--cons:#ff5e5e;--linked:#f5a623;
+  --radius:14px;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html,body{background:var(--bg);color:var(--text);font-family:'Noto Sans KR',sans-serif;min-height:100vh;}
+.app{max-width:860px;margin:0 auto;padding:28px 24px 60px;}
+
+.header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:24px;gap:12px;flex-wrap:wrap;}
+.header-title{font-family:'Syne',sans-serif;font-size:22px;font-weight:800;letter-spacing:-0.5px;}
+.header-sub{font-size:12px;color:var(--text3);margin-top:3px;}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap;}
+.abtn{display:flex;align-items:center;padding:8px 16px;border-radius:20px;background:var(--surface2);border:1px solid var(--border2);color:var(--text);font-size:13px;font-family:'Noto Sans KR',sans-serif;cursor:pointer;white-space:nowrap;transition:all .15s;}
+.abtn:hover{background:var(--border);}
+.abtn:disabled{opacity:0.35;cursor:not-allowed;}
+.abtn.danger{border-color:rgba(255,94,94,0.4);color:var(--cons);}
+.abtn.danger:hover{background:rgba(255,94,94,0.08);}
+
+/* MODE BAR */
+.mode-bar{display:flex;align-items:center;gap:10px;margin-bottom:16px;padding:13px 18px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);flex-wrap:wrap;}
+.mode-label{font-size:12px;color:var(--text2);white-space:nowrap;}
+.mode-toggle{display:flex;background:var(--surface2);border-radius:20px;padding:3px;gap:3px;border:1px solid var(--border);}
+.mtog{padding:6px 14px;border-radius:16px;font-size:12px;font-family:'Noto Sans KR',sans-serif;cursor:pointer;border:none;background:transparent;color:var(--text3);transition:all .18s;white-space:nowrap;}
+.mtog.active{background:var(--border2);color:var(--text);font-weight:500;}
+.mode-hint{font-size:11px;color:var(--text3);flex:1;min-width:160px;line-height:1.5;}
+.mode-hint b{color:var(--linked);}
+
+/* TARGET MARGIN ROW */
+.target-row{display:none;align-items:center;gap:12px;margin-bottom:12px;padding:12px 18px;border-radius:var(--radius);border:1px solid rgba(245,166,35,0.35);background:rgba(245,166,35,0.05);flex-wrap:wrap;}
+.tm-label{font-size:12px;color:var(--linked);font-weight:500;white-space:nowrap;}
+.tm-inp{background:transparent;border:none;border-bottom:1.5px solid var(--linked);outline:none;color:var(--linked);font-size:22px;font-weight:700;font-family:'Syne',sans-serif;width:60px;text-align:center;}
+.tm-inp::-webkit-inner-spin-button{-webkit-appearance:none;}
+.tm-unit{font-size:14px;color:var(--linked);font-weight:600;}
+.tm-desc{font-size:11px;color:var(--text3);flex:1;min-width:180px;line-height:1.6;}
+.tm-desc b{color:var(--linked);}
+
+/* INPUTS */
+.inputs-row{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px;}
+.inp-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:13px 16px;flex:1;min-width:140px;position:relative;transition:border-color .2s;}
+.inp-label{font-size:10px;font-weight:500;letter-spacing:0.4px;margin-bottom:7px;text-transform:uppercase;}
+.inp-row{display:flex;align-items:center;gap:5px;}
+.inp-row input{background:transparent;border:none;outline:none;color:var(--text);font-size:19px;font-weight:700;font-family:'Syne',sans-serif;width:100%;min-width:0;}
+.inp-row input::-webkit-inner-spin-button,.inp-row input::-webkit-outer-spin-button{-webkit-appearance:none;}
+.inp-unit{font-size:12px;color:var(--text3);flex-shrink:0;}
+.inp-pct{font-size:10px;color:var(--text3);margin-top:5px;}
+
+/* 추천값 — 입력란 아래 별도 줄로 표시 */
+.suggest-overlay{display:none;margin-top:8px;padding:8px 10px;border-radius:8px;background:rgba(245,166,35,0.08);border:1px dashed rgba(245,166,35,0.35);}
+.suggest-row{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;}
+.suggest-val{font-size:17px;font-weight:700;font-family:'Syne',sans-serif;color:var(--linked);}
+.suggest-unit{font-size:12px;color:var(--linked);opacity:0.8;}
+.suggest-label{font-size:10px;color:var(--linked);opacity:0.7;margin-top:3px;}
+
+/* RULER */
+.ruler-wrap{margin:32px 0 28px;padding:0 14px;user-select:none;touch-action:none;}
+.pin-labels-area{position:relative;height:86px;margin-bottom:8px;}
+.pin-float{position:absolute;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:3px;pointer-events:none;}
+.pfname{font-size:10px;font-weight:600;padding:2px 8px;border-radius:8px;letter-spacing:0.3px;white-space:nowrap;}
+.pfprice{font-size:13px;font-weight:700;font-family:'Syne',sans-serif;white-space:nowrap;}
+
+.ruler-track{position:relative;height:36px;display:flex;align-items:center;}
+.track-base{position:absolute;left:0;right:0;height:10px;border-radius:5px;background:var(--border);overflow:visible;}
+.seg-bar{position:absolute;height:100%;border-radius:3px;}
+.seg-rate-lbl{position:absolute;top:-24px;transform:translateX(-50%);font-size:10px;font-weight:600;padding:2px 7px;border-radius:7px;white-space:nowrap;pointer-events:none;}
+
+.pin-el{position:absolute;top:50%;transform:translate(-50%,-50%);border-radius:50%;background:var(--bg);display:flex;align-items:center;justify-content:center;z-index:20;cursor:grab;transition:transform .1s;}
+.pin-el:active{cursor:grabbing;transform:translate(-50%,-50%) scale(1.18);}
+.pin-dot{border-radius:50%;}
+
+/* 추천 고스트 핀 — 드래그 불가, 점선 스타일 */
+.ghost-pin{position:absolute;top:50%;transform:translate(-50%,-50%);border-radius:50%;background:var(--bg);display:flex;align-items:center;justify-content:center;z-index:15;pointer-events:none;opacity:0.55;}
+.ghost-pin-inner{border-radius:50%;}
+
+.tick-row{display:flex;justify-content:space-between;padding-top:14px;}
+.tick-row span{font-size:11px;color:var(--text3);}
+
+/* SEG CARDS */
+.seg-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-bottom:24px;}
+.seg-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;display:flex;gap:12px;}
+.sc-bar{width:4px;border-radius:2px;flex-shrink:0;align-self:stretch;}
+.sc-body{flex:1;min-width:0;}
+.sc-title{font-size:10px;font-weight:500;letter-spacing:0.3px;margin-bottom:5px;}
+.sc-rate{font-size:26px;font-weight:800;font-family:'Syne',sans-serif;line-height:1;}
+.sc-subs{font-size:11px;color:var(--text2);margin-top:5px;line-height:1.7;}
+.sc-right{text-align:right;flex-shrink:0;}
+.sc-amt{font-size:13px;font-weight:700;font-family:'Syne',sans-serif;}
+.sc-span{font-size:10px;color:var(--text3);margin-top:3px;}
+
+/* TABLE */
+.tbl-title{font-size:10px;color:var(--text3);letter-spacing:0.5px;text-transform:uppercase;margin-bottom:10px;}
+.tbl-wrap{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;}
+.t-row{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr 1fr;gap:8px;padding:11px 18px;border-bottom:1px solid var(--border);align-items:center;}
+.t-row:last-child{border-bottom:none;}
+.t-head{background:var(--surface2);}
+.th{font-size:10px;color:var(--text3);text-align:right;}
+.th:first-child{text-align:left;}
+.tc{font-size:13px;font-weight:600;font-family:'Syne',sans-serif;text-align:right;}
+.tc:first-child{text-align:left;font-family:'Noto Sans KR',sans-serif;font-size:12px;font-weight:500;}
+.tcs{font-size:11px;color:var(--text2);text-align:right;}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="header">
+    <div>
+      <div class="header-title">유통 마진 계산기</div>
+      <div class="header-sub">공급가 · 벤더 · 소비자가 구조 분석</div>
+    </div>
+    <div class="btn-row">
+      <button class="abtn danger" id="remBtn" style="display:none" onclick="removeVendor()">－ 벤더 제거</button>
+      <button class="abtn" id="addBtn" onclick="addVendor()">＋ 벤더 추가</button>
+    </div>
+  </div>
+
+  <!-- MODE -->
+  <div class="mode-bar">
+    <span class="mode-label">모드</span>
+    <div class="mode-toggle">
+      <button class="mtog active" id="mFree" onclick="setMode('free')">🔓 자유 시뮬레이션</button>
+      <button class="mtog" id="mLock" onclick="setMode('linked')">🎯 목표 마진 고정</button>
+    </div>
+    <div class="mode-hint" id="modeHint">모든 핀을 자유롭게 드래그하거나 직접 입력하세요.</div>
+  </div>
+
+  <!-- TARGET MARGIN -->
+  <div class="target-row" id="targetRow">
+    <span class="tm-label">목표 마진율</span>
+    <input class="tm-inp" type="number" id="targetMargin" value="30" min="1" max="99" step="0.5"/>
+    <span class="tm-unit">%</span>
+    <span class="tm-desc" id="tmDesc"></span>
+  </div>
+
+  <!-- BASE INPUTS -->
+  <div class="inputs-row">
+    <div class="inp-card" style="border-top:2px solid #ff5e5e" id="consCard">
+      <div class="inp-label" style="color:#ff5e5e">소비자 판매가 — 100%</div>
+      <div class="inp-row">
+        <input type="number" id="consumerPrice" value="20000" min="1" step="100"/>
+        <span class="inp-unit">원</span>
+      </div>
+      <div class="inp-pct" id="consPct">수직선 우측 끝 기준</div>
+      <div class="suggest-overlay" id="consSuggestOverlay">
+        <div class="suggest-row">
+          <span class="suggest-val" id="consSuggestVal"></span>
+          <span class="suggest-unit">원</span>
+        </div>
+        <div class="suggest-label">📌 목표 마진 기준 추천 판매가</div>
+      </div>
+    </div>
+    <div class="inp-card" style="border-top:2px solid #4a9eff" id="costCard">
+      <div class="inp-label" style="color:#4a9eff">공급가 핀</div>
+      <div class="inp-row">
+        <input type="number" id="costPrice" value="8000" min="0" step="100"/>
+        <span class="inp-unit">원</span>
+      </div>
+      <div class="inp-pct" id="costPct">소비자가의 40.0%</div>
+      <div class="suggest-overlay" id="costSuggestOverlay">
+        <div class="suggest-row">
+          <span class="suggest-val" id="costSuggestVal"></span>
+          <span class="suggest-unit">원</span>
+        </div>
+        <div class="suggest-label">📌 목표 마진 기준 추천 공급가</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- VENDOR INPUTS -->
+  <div id="vendorInputsWrap" style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:8px;"></div>
+
+  <!-- RULER -->
+  <div class="ruler-wrap">
+    <div class="pin-labels-area" id="pinLabelsArea"></div>
+    <div class="ruler-track" id="rulerTrack">
+      <div class="track-base" id="trackBase"></div>
+      <div id="pinsLayer"></div>
+    </div>
+    <div class="tick-row" id="tickRow"></div>
+  </div>
+
+  <div class="seg-cards" id="segCards"></div>
+  <div class="tbl-title">단계별 가격 구조 요약</div>
+  <div class="tbl-wrap" id="tableWrap"></div>
+
+</div>
+<script>
+const VCOLORS=[
+  {main:'#2dd4a0',bg:'rgba(45,212,160,0.13)'},
+  {main:'#f5a623',bg:'rgba(245,166,35,0.13)'},
+  {main:'#c084fc',bg:'rgba(192,132,252,0.13)'},
+  {main:'#f472b6',bg:'rgba(244,114,182,0.13)'},
+];
+const SEGCOLORS=['#4a9eff','#2dd4a0','#f5a623','#c084fc','#f472b6'];
+const COST_C={main:'#4a9eff',bg:'rgba(74,158,255,0.13)'};
+const CONS_C={main:'#ff5e5e',bg:'rgba(255,94,94,0.13)'};
+const GHOST_C={main:'#f5a623',bg:'rgba(245,166,35,0.13)'};
+
+let vendors=[];
+let dragging=null;
+let mode='free';
+// 목표마진 모드에서 어느 쪽이 "기준 입력"인지 추적
+// 'cons' = 소비자가 입력됨 → 공급가 추천
+// 'cost' = 공급가 입력됨 → 소비자가 추천
+// 'both' = 둘 다 입력됨 (자유 모드와 동일하게 동작)
+let linkedAnchor='both';
+
+const consEl=document.getElementById('consumerPrice');
+const costEl=document.getElementById('costPrice');
+const tmEl=document.getElementById('targetMargin');
+const rulerTrack=document.getElementById('rulerTrack');
+const trackBase=document.getElementById('trackBase');
+const pinsLayer=document.getElementById('pinsLayer');
+const pinLabelsArea=document.getElementById('pinLabelsArea');
+
+function getC(){return Math.max(1,parseFloat(consEl.value)||0);}
+function getK(){return Math.max(0,parseFloat(costEl.value)||0);}
+function getTM(){return Math.min(99,Math.max(0.1,parseFloat(tmEl.value)||30));}
+function fmt(n){return Math.round(n).toLocaleString('ko-KR')+'원';}
+function fmtP(n){return isFinite(n)?n.toFixed(1)+'%':'—';}
+function clamp(v,lo,hi){return Math.max(lo,Math.min(hi,v));}
+function hasConsInput(){return consEl.value.trim()!==''&&parseFloat(consEl.value)>0;}
+function hasCostInput(){return costEl.value.trim()!==''&&parseFloat(costEl.value)>0;}
+
+// 역산 공식 (버그 없는 단순 산술)
+// 마진율 = (판매가 - 공급가) / 판매가
+// → 공급가 = 판매가 × (1 - 마진율)
+// → 판매가 = 공급가 / (1 - 마진율)
+function suggestCons(cost){
+  const tm=getTM()/100;
+  if(tm>=1) return 0;
+  return Math.round(cost/(1-tm));
+}
+function suggestCost(cons){
+  const tm=getTM()/100;
+  return Math.round(cons*(1-tm));
+}
+
+function setMode(m){
+  mode=m;
+  document.getElementById('mFree').classList.toggle('active',m==='free');
+  document.getElementById('mLock').classList.toggle('active',m==='linked');
+  document.getElementById('targetRow').style.display=m==='linked'?'flex':'none';
+  document.getElementById('modeHint').innerHTML=
+    m==='linked'
+      ? '<b>목표 마진율</b> 기준 — 한 쪽만 입력하면 나머지를 추천해드려요.'
+      : '모든 핀을 자유롭게 드래그하거나 직접 입력하세요.';
+  updateLinkedUI();
+  render(false);
+}
+
+function updateLinkedUI(){
+  // 추천 오버레이 초기화
+  document.getElementById('consSuggestOverlay').style.display='none';
+  document.getElementById('costSuggestOverlay').style.display='none';
+  document.getElementById('consCard').style.borderColor='';
+  document.getElementById('costCard').style.borderColor='';
+
+  if(mode!=='linked') return;
+
+  const hasCons=hasConsInput();
+  const hasCost=hasCostInput();
+
+  if(hasCons&&!hasCost){
+    // 소비자가 O, 공급가 X → 공급가 추천 표시
+    linkedAnchor='cons';
+    const suggested=suggestCost(getC());
+    document.getElementById('costSuggestVal').textContent=suggested.toLocaleString('ko-KR');
+    document.getElementById('costSuggestOverlay').style.display='block';
+    document.getElementById('costCard').style.borderColor='rgba(245,166,35,0.5)';
+    document.getElementById('tmDesc').innerHTML=
+      `소비자가 <b>${fmt(getC())}</b> 기준 → 추천 공급가 <b style="color:var(--linked)">${fmt(suggested)}</b>`;
+  } else if(hasCost&&!hasCons){
+    // 공급가 O, 소비자가 X → 소비자가 추천 표시
+    linkedAnchor='cost';
+    const suggested=suggestCons(getK());
+    document.getElementById('consSuggestVal').textContent=suggested.toLocaleString('ko-KR');
+    document.getElementById('consSuggestOverlay').style.display='block';
+    document.getElementById('consCard').style.borderColor='rgba(245,166,35,0.5)';
+    document.getElementById('tmDesc').innerHTML=
+      `공급가 <b>${fmt(getK())}</b> 기준 → 추천 판매가 <b style="color:var(--linked)">${fmt(suggested)}</b>`;
+  } else {
+    linkedAnchor='both';
+    document.getElementById('tmDesc').textContent='한 쪽 입력란을 비우면 나머지 추천값이 표시됩니다.';
+  }
+}
+
+function posFromEvent(e){
+  const rect=rulerTrack.getBoundingClientRect();
+  const cx=e.touches?e.touches[0].clientX:e.clientX;
+  return clamp((cx-rect.left)/rect.width,0,1);
+}
+
+function buildTicks(){
+  const tr=document.getElementById('tickRow');
+  tr.innerHTML='';
+  for(let i=0;i<=10;i++){
+    const s=document.createElement('span');
+    s.textContent=i*10+'%';
+    tr.appendChild(s);
+  }
+}
+
+// 실제 수직선에 표시할 핀 목록
+// 목표마진 모드에서 한 쪽이 비어있으면 ghost 핀을 추가로 넣음
+function getAllPins(){
+  const C=getC(),K=getK();
+  const cR=clamp(K/C,0,0.999);
+
+  const arr=[];
+
+  if(mode==='linked'&&linkedAnchor==='cons'){
+    // 소비자가 기준 → 공급가 ghost 핀 표시 (실제 핀 없음)
+    const sugCost=suggestCost(C);
+    const sugR=clamp(sugCost/C,0,0.999);
+    arr.push({ratio:sugR,name:'추천 공급가',price:sugCost,color:GHOST_C,type:'ghost_cost',ghost:true});
+  } else if(mode==='linked'&&linkedAnchor==='cost'){
+    // 공급가 기준 → 소비자가 ghost 핀 표시 + 실제 공급가 핀
+    arr.push({ratio:cR,name:'공급가 핀',price:K,color:COST_C,type:'cost'});
+    const sugCons=suggestCons(K);
+    // ghost 소비자가는 ratio=1 위치(수직선 끝)가 아닌 실제 추천 판매가 비율 위치
+    // 수직선 100% = 현재 getC() 이지만 소비자가 입력이 없으므로 sugCons를 기준으로
+    // 임시로 sugCons를 화면 최대값으로 쓰고 ghost는 ratio=1 위치에
+    arr.push({ratio:1,name:'추천 판매가',price:sugCons,color:GHOST_C,type:'ghost_cons',ghost:true,anchor:true});
+    arr.sort((a,b)=>a.ratio-b.ratio);
+    return arr;
+  } else {
+    // 자유 모드 or 둘 다 입력
+    arr.push({ratio:cR,name:'공급가 핀',price:K,color:COST_C,type:'cost'});
+  }
+
+  // 벤더 핀
+  vendors.forEach((v,i)=>{
+    arr.push({ratio:v.ratio,name:`벤더${i+1} 핀`,price:C*v.ratio,color:VCOLORS[i%4],type:'vendor',idx:i});
+  });
+
+  // 소비자가 핀 (ghost가 아닌 경우만)
+  if(!(mode==='linked'&&linkedAnchor==='cost')){
+    arr.push({ratio:1,name:'소비자가 핀',price:C,color:CONS_C,type:'cons',anchor:true});
+  }
+
+  arr.sort((a,b)=>a.ratio-b.ratio);
+  return arr;
+}
+
+function syncVendorInput(i){
+  const C=getC();
+  const el=document.getElementById('vinp_'+i);
+  if(el&&document.activeElement!==el) el.value=Math.round(vendors[i].ratio*C);
+  const pe=document.getElementById('vinp_pct_'+i);
+  if(pe) pe.textContent='소비자가의 '+(vendors[i].ratio*100).toFixed(1)+'%';
+}
+
+function buildVendorInputs(){
+  const wrap=document.getElementById('vendorInputsWrap');
+  wrap.innerHTML='';
+  vendors.forEach((v,i)=>{
+    const c=VCOLORS[i%4];
+    const d=document.createElement('div');
+    d.className='inp-card';
+    d.style.cssText=`border-top:2px solid ${c.main};flex:1;min-width:140px;`;
+    d.innerHTML=`
+      <div class="inp-label" style="color:${c.main}">벤더${i+1} 핀</div>
+      <div class="inp-row">
+        <input type="number" id="vinp_${i}" value="${Math.round(v.ratio*getC())}" min="0" step="100" style="color:${c.main}"/>
+        <span class="inp-unit">원</span>
+      </div>
+      <div class="inp-pct" id="vinp_pct_${i}">소비자가의 ${(v.ratio*100).toFixed(1)}%</div>
+    `;
+    wrap.appendChild(d);
+    d.querySelector('input').addEventListener('input',function(){
+      const C2=getC();
+      vendors[i].ratio=C2>0?clamp((parseFloat(this.value)||0)/C2,0.01,0.99):0.5;
+      render(false);
+    });
+  });
+}
+
+function render(syncInputs=true){
+  if(syncInputs) vendors.forEach((_,i)=>syncVendorInput(i));
+  const C=getC(),K=getK();
+  document.getElementById('costPct').textContent='소비자가의 '+(C>0?(K/C*100).toFixed(1):0)+'%';
+
+  if(mode==='linked') updateLinkedUI();
+
+  const pins=getAllPins();
+  trackBase.innerHTML='';
+  pinsLayer.innerHTML='';
+  pinLabelsArea.innerHTML='';
+
+  /* 세그먼트 바 + 마진율 레이블 */
+  for(let i=0;i<pins.length-1;i++){
+    const lo=pins[i],hi=pins[i+1];
+    const w=(hi.ratio-lo.ratio)*100;
+    // ghost 세그먼트는 점선 스타일
+    const isGhostSeg=lo.ghost||hi.ghost;
+    const mRate=hi.price>0?(hi.price-lo.price)/hi.price*100:0;
+    const mid=((lo.ratio+hi.ratio)/2*100).toFixed(3);
+    const seg=document.createElement('div');
+    seg.className='seg-bar';
+    seg.style.cssText=`left:${lo.ratio*100}%;width:${w}%;background:${isGhostSeg?'transparent':SEGCOLORS[i%5]};`+
+      (isGhostSeg?`border:2px dashed ${GHOST_C.main};opacity:0.5;border-radius:3px;`:`opacity:0.85;`);
+    trackBase.appendChild(seg);
+    if(w>3.5){
+      const lbl=document.createElement('div');
+      lbl.className='seg-rate-lbl';
+      lbl.style.cssText=`left:${mid}%;color:${isGhostSeg?GHOST_C.main:SEGCOLORS[i%5]};`+
+        `background:var(--surface2);border:1px solid ${isGhostSeg?GHOST_C.main:SEGCOLORS[i%5]}55;`+
+        `position:absolute;${isGhostSeg?'opacity:0.65;':''}`;
+      lbl.textContent=(isGhostSeg?'목표 ':'')+fmtP(mRate);
+      trackBase.appendChild(lbl);
+    }
+  }
+
+  /* 핀 원형 */
+  pins.forEach(pin=>{
+    const size=pin.anchor?30:22;
+    if(pin.ghost){
+      // ghost 핀: 흐릿한 점선 원
+      const el=document.createElement('div');
+      el.className='ghost-pin';
+      el.style.cssText=`left:${pin.ratio*100}%;width:${size+4}px;height:${size+4}px;`+
+        `border:2px dashed ${GHOST_C.main};box-shadow:0 0 0 4px ${GHOST_C.bg};`;
+      const inner=document.createElement('div');
+      inner.className='ghost-pin-inner';
+      inner.style.cssText=`width:${pin.anchor?9:6}px;height:${pin.anchor?9:6}px;background:${GHOST_C.main};`;
+      el.appendChild(inner);
+      pinsLayer.appendChild(el);
+    } else {
+      const el=document.createElement('div');
+      el.className='pin-el';
+      el.style.cssText=`left:${pin.ratio*100}%;width:${size}px;height:${size}px;`+
+        `border:2.5px solid ${pin.color.main};box-shadow:0 0 0 5px ${pin.color.bg};`;
+      const dot=document.createElement('div');
+      dot.className='pin-dot';
+      dot.style.cssText=`width:${pin.anchor?10:7}px;height:${pin.anchor?10:7}px;background:${pin.color.main};`;
+      el.appendChild(dot);
+      el.addEventListener('mousedown',e=>{dragging={type:pin.type,idx:pin.idx};e.preventDefault();});
+      el.addEventListener('touchstart',()=>{dragging={type:pin.type,idx:pin.idx};},{passive:true});
+      pinsLayer.appendChild(el);
+    }
+  });
+
+  /* 핀 레이블 — 교대 배치로 겹침 방지 */
+  pins.forEach((pin,idx)=>{
+    const isGhost=!!pin.ghost;
+    const mainColor=isGhost?GHOST_C.main:pin.color.main;
+    const bgColor=isGhost?GHOST_C.bg:pin.color.bg;
+    const borderColor=isGhost?`rgba(245,166,35,0.4)`:pin.color.main+'44';
+
+    const lbl=document.createElement('div');
+    lbl.className='pin-float';
+    lbl.style.left=(pin.ratio*100)+'%';
+    lbl.style.top=idx%2===0?'0px':'42px';
+    if(isGhost) lbl.style.opacity='0.6';
+
+    const nameEl=document.createElement('div');
+    nameEl.className='pfname';
+    nameEl.style.cssText=`color:${mainColor};background:${bgColor};border:1px solid ${borderColor};`+
+      (isGhost?'border-style:dashed;':'');
+    nameEl.textContent=pin.name;
+
+    const priceEl=document.createElement('div');
+    priceEl.className='pfprice';
+    priceEl.style.color=mainColor;
+    priceEl.textContent=fmt(pin.price);
+
+    lbl.appendChild(nameEl);
+    lbl.appendChild(priceEl);
+    pinLabelsArea.appendChild(lbl);
+  });
+
+  buildSegCards(pins);
+  buildTable(pins);
+}
+
+function buildSegCards(pins){
+  const area=document.getElementById('segCards');
+  area.innerHTML='';
+  const names=['내 마진',...vendors.map((_,i)=>`벤더${i+1} 마진`)];
+  // ghost 핀 제외하고 실제 핀만으로 세그먼트 카드 구성
+  const realPins=pins.filter(p=>!p.ghost);
+  for(let i=0;i<realPins.length-1;i++){
+    const lo=realPins[i],hi=realPins[i+1];
+    const amt=hi.price-lo.price;
+    const rate=hi.price>0?amt/hi.price*100:0;
+    const markup=lo.price>0?amt/lo.price*100:0;
+    const c=SEGCOLORS[i%5];
+    const card=document.createElement('div');
+    card.className='seg-card';
+    card.innerHTML=`
+      <div class="sc-bar" style="background:${c}"></div>
+      <div class="sc-body">
+        <div class="sc-title" style="color:${c}">${names[i]||'구간 '+(i+1)} 구간</div>
+        <div class="sc-rate" style="color:${c}">${fmtP(rate)}</div>
+        <div class="sc-subs">마진액 ${fmt(amt)}<br>마크업 ${fmtP(markup)}<br>${fmt(lo.price)} → ${fmt(hi.price)}</div>
+      </div>
+      <div class="sc-right">
+        <div class="sc-amt" style="color:${c}">+${fmt(amt)}</div>
+        <div class="sc-span">${((hi.ratio-lo.ratio)*100).toFixed(0)}%p</div>
+      </div>
+    `;
+    area.appendChild(card);
+  }
+
+  // 목표마진 추천 카드 별도 표시
+  if(mode==='linked'&&linkedAnchor!=='both'){
+    const ghostPin=pins.find(p=>p.ghost);
+    const anchor=linkedAnchor==='cons'
+      ? {from:{price:ghostPin?ghostPin.price:0},to:{price:getC()}}
+      : {from:{price:getK()},to:{price:ghostPin?ghostPin.price:0}};
+    const amt=anchor.to.price-anchor.from.price;
+    const rate=anchor.to.price>0?amt/anchor.to.price*100:0;
+    const card=document.createElement('div');
+    card.className='seg-card';
+    card.style.border=`1px dashed rgba(245,166,35,0.4)`;
+    card.innerHTML=`
+      <div class="sc-bar" style="background:${GHOST_C.main};opacity:0.6"></div>
+      <div class="sc-body">
+        <div class="sc-title" style="color:${GHOST_C.main}">목표 마진 구간 (추천)</div>
+        <div class="sc-rate" style="color:${GHOST_C.main};opacity:0.8">${fmtP(rate)}</div>
+        <div class="sc-subs" style="opacity:0.7">마진액 ${fmt(amt)}<br>목표 마진율 ${getTM().toFixed(1)}% 기준</div>
+      </div>
+      <div class="sc-right">
+        <div class="sc-amt" style="color:${GHOST_C.main};opacity:0.8">+${fmt(amt)}</div>
+      </div>
+    `;
+    area.appendChild(card);
+  }
+}
+
+function buildTable(pins){
+  const tw=document.getElementById('tableWrap');
+  tw.innerHTML='';
+  const hdr=document.createElement('div');
+  hdr.className='t-row t-head';
+  hdr.innerHTML='<div class="th" style="text-align:left">단계</div><div class="th">가격</div><div class="th">마진액</div><div class="th">마진율</div><div class="th">소비자가 대비</div>';
+  tw.appendChild(hdr);
+  pins.forEach((pin,i)=>{
+    const isGhost=!!pin.ghost;
+    const prev=i>0?pins[i-1]:null;
+    const amt=prev!==null?pin.price-prev.price:null;
+    const rate=prev&&pin.price>0?amt/pin.price*100:null;
+    const C=getC();
+    const basePrice=linkedAnchor==='cost'&&pin.ghost?pin.price:C;
+    const vsC=basePrice>0?(pin.price/basePrice*100):0;
+    const tr=document.createElement('div');
+    tr.className='t-row';
+    if(isGhost) tr.style.opacity='0.6';
+    tr.innerHTML=`
+      <div class="tc" style="color:${isGhost?GHOST_C.main:pin.color.main};font-family:'Noto Sans KR',sans-serif;font-size:12px;font-weight:500">${pin.name}${isGhost?' (추천)':''}</div>
+      <div class="tc" style="color:${isGhost?GHOST_C.main:pin.color.main}">${fmt(pin.price)}</div>
+      <div class="tc" style="color:${amt!==null?(amt>=0?'#2dd4a0':'#ff5e5e'):'var(--text3)'}">${amt!==null?(amt>=0?'+':'')+fmt(amt):'—'}</div>
+      <div class="tc" style="color:${rate!==null?(rate>=0?'#2dd4a0':'#ff5e5e'):'var(--text3)'}">${rate!==null?fmtP(rate):'기준'}</div>
+      <div class="tcs">${vsC.toFixed(1)}%</div>
+    `;
+    tw.appendChild(tr);
+  });
+}
+
+function addVendor(){
+  if(vendors.length>=4) return;
+  const C=getC(),K=getK();
+  const cR=K/C;
+  vendors.push({ratio:clamp(cR+(1-cR)*(0.38+vendors.length*0.18),0.01,0.99)});
+  document.getElementById('addBtn').disabled=vendors.length>=4;
+  document.getElementById('remBtn').style.display='';
+  buildVendorInputs();
+  render(false);
+}
+function removeVendor(){
+  if(!vendors.length) return;
+  vendors.pop();
+  document.getElementById('addBtn').disabled=false;
+  if(!vendors.length) document.getElementById('remBtn').style.display='none';
+  buildVendorInputs();
+  render(false);
+}
+
+document.addEventListener('mousemove',e=>{
+  if(!dragging) return;
+  const pos=posFromEvent(e);
+  const {type,idx}=dragging;
+  if(type==='vendor'){
+    vendors[idx].ratio=clamp(pos,0.01,0.99);
+  } else if(type==='cost'){
+    costEl.value=Math.round(clamp(pos,0,0.999)*getC());
+  } else if(type==='cons'){
+    consEl.value=Math.round(clamp(pos,0.001,1)*getC());
+  }
+  render(true);
+});
+document.addEventListener('mouseup',()=>{dragging=null;});
+document.addEventListener('touchmove',e=>{
+  if(!dragging) return;
+  e.preventDefault();
+  const pos=posFromEvent(e);
+  const {type,idx}=dragging;
+  if(type==='vendor'){
+    vendors[idx].ratio=clamp(pos,0.01,0.99);
+  } else if(type==='cost'){
+    costEl.value=Math.round(clamp(pos,0,0.999)*getC());
+  } else if(type==='cons'){
+    consEl.value=Math.round(clamp(pos,0.001,1)*getC());
+  }
+  render(true);
+},{passive:false});
+document.addEventListener('touchend',()=>{dragging=null;});
+
+consEl.addEventListener('input',()=>{
+  buildVendorInputs();
+  if(mode==='linked') updateLinkedUI();
+  render(false);
+});
+costEl.addEventListener('input',()=>{
+  if(mode==='linked') updateLinkedUI();
+  render(true);
+});
+tmEl.addEventListener('input',()=>{
+  if(mode==='linked') updateLinkedUI();
+  render(false);
+});
+
+buildTicks();
+setMode('free');
+</script>
+</body>
+</html>
